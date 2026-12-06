@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>월급 계산기</title>
+<style>
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  padding:22px 16px;
+  font-family:Arial,sans-serif;
+  background:#f3f5fa;
+  color:#202536;
+}
+.container {
+  max-width:480px;
+  margin:auto;
+}
+h1 { font-size:26px; }
+.sub { color:#777; font-size:14px; }
+.card {
+  background:white;
+  border-radius:18px;
+  padding:20px;
+  margin:16px 0;
+  box-shadow:0 3px 15px #00000008;
+}
+label {
+  display:block;
+  font-size:14px;
+  margin:15px 0 7px;
+  font-weight:bold;
+}
+input {
+  width:100%;
+  padding:14px;
+  border:1px solid #ddd;
+  border-radius:10px;
+  font-size:17px;
+}
+button {
+  width:100%;
+  padding:16px;
+  border:0;
+  border-radius:12px;
+  background:#5639d9;
+  color:white;
+  font-size:17px;
+  font-weight:bold;
+  margin-top:20px;
+}
+.result {
+  background:#f1edff;
+  padding:17px;
+  border-radius:13px;
+  margin-top:12px;
+}
+.line {
+  display:flex;
+  justify-content:space-between;
+  padding:11px 0;
+  border-bottom:1px solid #ddd;
+  gap:10px;
+}
+.total {
+  color:#5639d9;
+  font-size:23px;
+  font-weight:bold;
+}
+small { color:#777; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>💰 월급 계산기</h1>
+  <p class="sub">내 월급과 주휴수당을 간편하게 계산하세요.</p>
+
+  <div class="card">
+    <h3>근무 조건 입력</h3>
+
+    <label>시급 (원)</label>
+    <input id="wage" type="number" value="10320">
+
+    <label>하루 근무시간</label>
+    <input id="hours" type="number" value="7" step="0.5">
+
+    <label>주 근무일수</label>
+    <input id="days" type="number" value="5" min="1" max="7">
+
+    <label>월 추가수당 (원)</label>
+    <input id="extra" type="number" value="0">
+
+    <label>월 공제액 (원)</label>
+    <input id="tax" type="number" value="0">
+
+    <label>주 소정근로일 개근 여부</label>
+    <select id="attendance" style="width:100%;padding:14px;border-radius:10px;border:1px solid #ddd;font-size:16px;">
+      <option value="yes">개근</option>
+      <option value="no">결근 있음</option>
+    </select>
+
+    <button onclick="calculate()">월급 계산하기</button>
+  </div>
+
+  <div class="card">
+    <h3>📊 계산 결과</h3>
+    <div class="line">
+      <span>월 기본급</span>
+      <b id="base">0원</b>
+    </div>
+    <div class="line">
+      <span>주휴수당 (월 환산)</span>
+      <b id="holiday">0원</b>
+    </div>
+    <div class="line">
+      <span>추가수당</span>
+      <b id="extraResult">0원</b>
+    </div>
+    <div class="line">
+      <span>공제액</span>
+      <b id="taxResult">0원</b>
+    </div>
+    <div class="result">
+      <small>예상 월 수령액</small>
+      <div class="total" id="total">0원</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>계산 기준</h3>
+    <small>
+      • 월 환산 주수: 4.345주<br>
+      • 주휴수당은 주 15시간 이상 및 개근 등 지급 요건 충족 시 계산합니다.<br>
+      • 주휴시간은 주 근로시간의 1/5, 최대 8시간으로 계산합니다.<br>
+      • 실제 급여는 근로계약 및 법정 요건에 따라 달라질 수 있습니다.<br>
+      • 연장·야간·휴일근로수당은 별도 입력이 필요합니다.
+    </small>
+  </div>
+</div>
+
+<script>
+function calculate() {
+  const wage = Number(document.getElementById('wage').value);
+  const hours = Number(document.getElementById('hours').value);
+  const days = Number(document.getElementById('days').value);
+  const extra = Number(document.getElementById('extra').value);
+  const tax = Number(document.getElementById('tax').value);
+  const attendance = document.getElementById('attendance').value;
+
+  if (
+    !Number.isFinite(wage) || !Number.isFinite(hours) ||
+    !Number.isFinite(days) || !Number.isFinite(extra) ||
+    !Number.isFinite(tax) ||
+    wage <= 0 || hours <= 0 || days < 1 || days > 7 ||
+    hours > 24 || extra < 0 || tax < 0
+  ) {
+    alert("근무 조건을 올바르게 입력해주세요.");
+    return;
+  }
+
+  const weeklyHours = hours * days;
+  const weeks = 4.345;
+
+  const base = wage * weeklyHours * weeks;
+
+  let holiday = 0;
+  if (weeklyHours >= 15 && attendance === "yes") {
+    const holidayHours = Math.min(weeklyHours / 5, 8);
+    holiday = wage * holidayHours * weeks;
+  }
+
+  const total = base + holiday + extra - tax;
+
+  const won = n => Math.round(n).toLocaleString("ko-KR") + "원";
+
+  document.getElementById('base').textContent = won(base);
+  document.getElementById('holiday').textContent = won(holiday);
+  document.getElementById('extraResult').textContent = won(extra);
+  document.getElementById('taxResult').textContent = won(tax);
+  document.getElementById('total').textContent = won(total);
+}
+
+calculate();
+</script>
+</body>
+</html>
